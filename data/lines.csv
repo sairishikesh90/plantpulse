@@ -1,0 +1,5 @@
+line,process,units_per_hr,value_per_unit_inr,utilization
+L1,Stamping,120,180,0.82
+L2,CNC Machining,80,650,0.88
+L3,Welding,100,320,0.75
+L4,Assembly,60,1400,0.7

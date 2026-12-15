@@ -1,0 +1,9 @@
+order_id,customer,line,qty,value_inr,due_in_hrs,slack_hrs,priority
+SO-1042,Apex Motors,L2,1200,780000,20,2,VIP
+SO-1043,Nova Auto,L2,800,520000,40,10,Normal
+SO-1051,Zenith Tractors,L3,2000,640000,16,4,VIP
+SO-1052,Kaveri Engg,L3,900,290000,36,12,Normal
+SO-1060,Apex Motors,L1,2000,360000,24,6,Normal
+SO-1061,Delta Parts,L1,1100,200000,60,20,Normal
+SO-1070,Orion EV,L4,700,980000,18,2,VIP
+SO-1071,Nova Auto,L4,400,560000,44,14,Normal

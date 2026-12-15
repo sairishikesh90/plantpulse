@@ -1,0 +1,5 @@
+line,next_shift,starts_in_hrs,planned_ops,confirmed_ops,certified_needed,certified_confirmed,notified_hrs_ago
+L1,Shift A 06:00,7,10,10,2,2,0
+L2,Shift A 06:00,7,8,8,2,2,0
+L3,Shift A 06:00,7,9,9,2,2,0
+L4,Shift A 06:00,7,12,8,3,1,4

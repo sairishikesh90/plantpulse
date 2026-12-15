@@ -1,0 +1,5 @@
+material,line,supplier,stock_now,consumption_per_hr,eta_hrs_from_now,delay_hrs,delay_notified_hrs_ago
+Sheet metal 2mm,L1,Shakti Steels,4200,110,20,0,0
+Aluminium bar 40mm,L2,Metro Alloys,2600,75,18,0,0
+Steel coil CR-1.2,L3,Bharat Coils,350,50,4,10,3
+Fastener kit FK-7,L4,Nut & Bolt Co,1900,60,12,0,0

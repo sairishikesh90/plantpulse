@@ -1,0 +1,6 @@
+machine,date,issue_note,root_cause,fix,downtime_hrs
+M1,2026-11-18,"Burrs on stamped parts, defects up",Die wear / overheating,Die reground + cooling check,2.0
+M3,2026-12-05,"High vibration, grinding noise, spindle stopped",Spindle bearing wear,Replaced spindle bearing,6.5
+M3,2026-12-10,Vibration + overheating before stop,Spindle bearing wear,"Replaced bearing, re-lubricated",5.5
+M5,2026-12-07,Torch misfire,Worn contact tip,Replaced contact tip,1.0
+M7,2026-11-20,Conveyor slip,Belt tension low,Tensioned belt,1.5
