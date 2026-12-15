@@ -1,0 +1,6 @@
+{
+  "python.analysis.extraPaths": ["${workspaceFolder}"],
+  "files.exclude": { "**/__pycache__": true },
+  "files.eol": "\n",
+  "editor.rulers": [120]
+}

@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "▶ Run PlantPulse (localhost:8501)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run.py",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Regenerate plant data",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "plantpulse.generate_data",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
+      "name": "Train & evaluate failure model",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "plantpulse.ml_model",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    }
+  ]
+}

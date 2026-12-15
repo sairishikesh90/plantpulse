@@ -23,9 +23,10 @@ Plants find out about machine breakdowns, material shortages, quality drift and 
 ## Run it (2 commands)
 ```bash
 pip install -r requirements.txt
-python server.py            # open http://localhost:8501
+python run.py               # open http://localhost:8501
 ```
-- Plant data is already in `data/`. Regenerate it with `python generate_data.py`.
+- Plant data is already in `data/`. Regenerate it with `python -m plantpulse.generate_data`.
+- **VS Code:** open the folder and press **F5** ("▶ Run PlantPulse").
 - Optional: set `ANTHROPIC_API_KEY` to turn on Claude-powered explanations and chat. Everything works offline without it.
 
 ## Demo script (3 min)
@@ -38,14 +39,21 @@ python server.py            # open http://localhost:8501
 
 ## Project structure
 ```
-plantpulse/
-├── server.py          # web app (stdlib http.server + Plotly)
-├── engine.py          # detectors, impact, ranking, explanations, feedback loop
-├── ml_model.py        # failure model trained on UCI AI4I 2020
-├── chatbot.py         # assistant: immediate actions from live risks + history
-├── generate_data.py   # synthetic 14-day plant data
-├── data/              # plant CSVs + data/external/ai4i2020.csv
-└── docs/HOW_IT_WORKS.md   # full explanation of every background process
+plant-clause/
+├── run.py                  # ▶ entry point: python run.py
+├── plantpulse/             # application package
+│   ├── __init__.py
+│   ├── server.py           # web app + all screens (stdlib http.server + Plotly)
+│   ├── engine.py           # detectors, ₹ impact, ranking, explanations, feedback loop
+│   ├── ml_model.py         # failure model trained on UCI AI4I 2020
+│   ├── chatbot.py          # assistant: immediate actions from live risks + history
+│   └── generate_data.py    # synthetic 14-day plant data
+├── data/                   # plant CSVs
+│   └── external/ai4i2020.csv   # public UCI dataset
+├── docs/HOW_IT_WORKS.md    # full explanation of every background process
+├── .vscode/                # VS Code run/debug configs (F5 = run app)
+├── requirements.txt
+└── README.md
 ```
 
 ## How it works

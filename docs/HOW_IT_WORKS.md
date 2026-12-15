@@ -1,5 +1,7 @@
 # How PlantPulse works – behind the scenes
 
+Run with `python run.py` (or F5 in VS Code).
+
 This guide explains every process that runs behind the dashboard, from data to the decision on screen.
 
 ```
@@ -13,11 +15,11 @@ This guide explains every process that runs behind the dashboard, from data to t
 
 | File | Role |
 |---|---|
-| `generate_data.py` | Creates 14 days of hourly plant data (synthetic) |
-| `ml_model.py` | Trains the failure model on the public UCI AI4I 2020 dataset |
-| `engine.py` | The brain: detectors, impact, ranking, explanations, feedback loop |
-| `chatbot.py` | Assistant that answers questions with immediate actions |
-| `server.py` | Web server + all screens (no framework, Python standard library) |
+| `plantpulse/generate_data.py` | Creates 14 days of hourly plant data (synthetic) |
+| `plantpulse/ml_model.py` | Trains the failure model on the public UCI AI4I 2020 dataset |
+| `plantpulse/engine.py` | The brain: detectors, impact, ranking, explanations, feedback loop |
+| `plantpulse/chatbot.py` | Assistant that answers questions with immediate actions |
+| `plantpulse/server.py` | Web server + all screens (no framework, Python standard library) |
 
 ---
 

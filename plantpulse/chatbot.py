@@ -5,7 +5,7 @@ import os
 import re
 import urllib.request
 
-import engine as E
+from . import engine as E
 
 ICON = {"Machine": "⚙️", "Material": "📦", "Quality": "🧪", "Workforce": "👥"}
 TOPICS = {

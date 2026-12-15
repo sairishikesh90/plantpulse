@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(__file__).resolve().parent.parent / "data"
 START = datetime(2026, 12, 1)
 HOURS = 14 * 24
 NOW = START + timedelta(hours=HOURS - 1)

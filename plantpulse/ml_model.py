@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-CSV = Path(__file__).parent / "data" / "external" / "ai4i2020.csv"
+CSV = Path(__file__).resolve().parent.parent / "data" / "external" / "ai4i2020.csv"
 URL = "https://archive.ics.uci.edu/ml/machine-learning-databases/00601/ai4i2020.csv"
 OSF_LIMIT = {"L": 11000, "M": 12000, "H": 13000}
 NAMES = ["Type L", "Type M", "Air temp", "Process temp", "Temp gap", "Speed", "Torque", "Tool wear",

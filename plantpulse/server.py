@@ -9,9 +9,9 @@ import pandas as pd
 import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs
 
-import chatbot
-import engine as E
-from ml_model import FailureModel
+from . import chatbot
+from . import engine as E
+from .ml_model import FailureModel
 
 D = E.load()
 MODEL = FailureModel()
@@ -263,7 +263,7 @@ def tab_esc(hidden):
 
 
 def tab_data(t):
-    out = "<div class='box'><p class='note'>Plant data (14 days, hourly, synthetic) + public UCI AI4I 2020 dataset for the failure model. Regenerate plant data with <code>python generate_data.py</code>.</p></div>"
+    out = "<div class='box'><p class='note'>Plant data (14 days, hourly, synthetic) + public UCI AI4I 2020 dataset for the failure model. Regenerate plant data with <code>python -m plantpulse.generate_data</code>.</p></div>"
     for name in ["orders", "materials", "shift_schedule", "maintenance_log", "machines", "lines", "machine_sensors", "quality_inspection", "production_log"]:
         df = D[name]
         df = df[df.timestamp <= t].tail(40) if "timestamp" in df else df
@@ -356,6 +356,10 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
+def main(host="127.0.0.1", port=8501):
+    print(f"PlantPulse running at http://localhost:{port}")
+    ThreadingHTTPServer((host, port), H).serve_forever()
+
+
 if __name__ == "__main__":
-    print("PlantPulse running at http://localhost:8501")
-    ThreadingHTTPServer(("127.0.0.1", 8501), H).serve_forever()
+    main()
