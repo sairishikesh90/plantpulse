@@ -1,7 +1,7 @@
 """PlantPulse web UI – zero extra installs (Python stdlib http.server + SQLite + pandas + plotly).
 Run: python run.py  ->  http://localhost:8501"""
 import html
-from datetime import timedelta
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -12,6 +12,7 @@ from plotly.offline import get_plotlyjs
 from . import chatbot
 from . import db
 from . import engine as E
+from . import excel_export as X
 from .ml_model import FailureModel
 
 D = E.load()            # plant data from the SQLite database
@@ -44,6 +45,8 @@ header{background:linear-gradient(90deg,#0b3d5c,#12608f);color:#fff;padding:14px
 header form{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-left:auto}header label{font-size:13px}
 select,button,input{padding:7px 11px;border-radius:8px;border:1px solid #cfd6de;font-size:14px;font-family:inherit}
 button{cursor:pointer;background:#fff}button:hover{filter:brightness(.95)}.primary{background:#0b57d0;color:#fff;border:none}.play{background:#1e8e3e;color:#fff;border:none}
+.dl{display:inline-block;background:#1d6f42;color:#fff;padding:7px 13px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.dl:hover{background:#185c37}.dl::before{content:'⬇ ';font-weight:700}
 main{padding:16px 24px;max-width:1400px;margin:auto}
 nav{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}nav a{padding:8px 14px;border-radius:20px;background:#fff;color:#0b3d5c;text-decoration:none;font-weight:600;font-size:14px;box-shadow:0 1px 2px #0001}
 nav a.on{background:#0b3d5c;color:#fff}
@@ -178,7 +181,9 @@ def tab_overview(q, t, role, risks, active, hidden, base):
             f"<select name='asset'>{assets}</select><select name='symptom'>{syms}</select>"
             f"<input name='note' placeholder='Short note (optional)' style='flex:1;min-width:200px'><button class='primary'>Submit report</button></form></div>")
 
-    out += "<h3 style='margin:18px 0 4px'>📋 All risks – ranked by ₹ risk</h3><div class='legend'>" + "".join(
+    out += (f"<div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:18px 0 4px'>"
+            f"<h3 style='margin:0'>📋 All risks – ranked by ₹ risk</h3>"
+            f"<a class='dl' href='/export?{urlencode({**base, 'kind': 'risks'})}'>Download risk report (Excel)</a></div><div class='legend'>") + "".join(
         chip(f"{k}: {v[2]}", v[0], v[1]) for k, v in SEV.items()) + "</div>"
     if not risks:
         out += "<p>✅ No disruption signals for this view.</p>"
@@ -265,7 +270,9 @@ def tab_esc(hidden):
                  f"<input type='hidden' name='id' value='{tk['id']}'><select name='status' style='color:{colors[tk['status']]};font-weight:700' onchange='this.form.submit()'>{opts}</select></form>"
                  f"<span class='note'>updated {tk['updated_at'][11:16]}</span></td></tr>")
     done = sum(tk["status"] == "Resolved" for tk in tks)
-    return (f"<div class='box'><div class='ttl'>📣 Escalations – {done}/{len(tks)} resolved</div><div class='bar' style='margin:8px 0 12px'>"
+    return (f"<div class='box'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'>"
+            f"<div class='ttl'>📣 Escalations – {done}/{len(tks)} resolved</div>"
+            f"<a class='dl' href='/export?kind=table&table=tickets'>Download tickets (Excel)</a></div><div class='bar' style='margin:8px 0 12px'>"
             f"<div style='width:{done / len(tks) * 100:.0f}%;background:#1e8e3e'></div></div>"
             f"<table><tr><th>ID</th><th>Created</th><th>Severity</th><th>Risk</th><th>Owner</th><th>First action</th><th>Impact</th><th>Status</th></tr>{rows}</table></div>")
 
@@ -276,7 +283,9 @@ def tab_data(q, role):
     out = (f"<div class='box'><div class='ttl'>🗄 Database – SQLite</div>"
            f"<p class='note'>File: <code>data/plantpulse.db</code> · {size:.1f} MB · {len(tabs)} tables · "
            f"{sum(t['rows'] for t in tabs):,} rows. The app reads plant data and the AI training data from here, and saves "
-           f"tickets, floor reports, alert feedback and chat here, so nothing is lost on restart. Rebuild: <code>python -m plantpulse.db --reset</code></p>")
+           f"tickets, floor reports, alert feedback and chat here, so nothing is lost on restart. Rebuild: <code>python -m plantpulse.db --reset</code></p>"
+           f"<p><a class='dl' href='/export?kind=db'>Download full database (Excel, {len(tabs)} sheets)</a> "
+           f"<span class='note'>one formatted sheet per table, with an index sheet</span></p>")
     for group in ("Plant data", "ML training (UCI AI4I)", "App data (users)"):
         out += f"<div class='sec'>{group}</div><div class='grid g4'>"
         for t in (x for x in tabs if x["group"] == group):
@@ -289,7 +298,9 @@ def tab_data(q, role):
         t = next((x for x in tabs if x["name"] == sel), None)
         if t:
             cols = "".join(f"<tr><td>{esc(c)}</td><td>{esc(ty)}</td><td>{'🔑' if pk else ''}</td></tr>" for c, ty, pk in t["cols"])
-            out += (f"<div class='box' style='margin-top:14px'><div class='ttl'>📄 {esc(sel)} – {t['rows']:,} rows (latest 50 shown)</div>"
+            out += (f"<div class='box' style='margin-top:14px'><div style='display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px'>"
+                    f"<div class='ttl'>📄 {esc(sel)} – {t['rows']:,} rows (latest 50 shown)</div>"
+                    f"<a class='dl' href='/export?{urlencode({'kind': 'table', 'table': sel})}'>Download {esc(sel)} (Excel)</a></div>"
                     f"<div class='grid g2'><div><div class='sec'>Columns</div><table><tr><th>Column</th><th>Type</th><th>Key</th></tr>{cols}</table></div>"
                     f"<div style='overflow:auto'><div class='sec'>Data</div>{table(db.preview(sel))}</div></div></div>")
     return out
@@ -329,18 +340,42 @@ def page(q):
 
 
 class H(BaseHTTPRequestHandler):
-    def send(self, body, ctype="text/html; charset=utf-8", code=200, loc=None):
+    def send(self, body, ctype="text/html; charset=utf-8", code=200, loc=None, headers=None):
         self.send_response(code)
         if loc:
             self.send_header("Location", loc)
         self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        for k, v in (headers or {}).items():
+            self.send_header(k, v)
         self.end_headers()
         self.wfile.write(body)
+
+    def export(self, q):
+        """Excel download, built from the database at request time."""
+        kind = q.get("kind", ["db"])[0]
+        stamp = datetime.now().strftime("%Y%m%d_%H%M")
+        if kind == "risks":
+            role = q.get("role", ["Plant Manager"])[0]
+            t = pd.Timestamp(q.get("t", [str(D["now"])])[0])
+            body, name = X.risk_report_xlsx(live_risks(t, role), t, role), f"plantpulse_risk_report_{stamp}.xlsx"
+        elif kind == "table":
+            table = q.get("table", [""])[0]
+            body, name = X.table_xlsx(table), f"plantpulse_{table}_{stamp}.xlsx"
+        else:
+            body, name = X.database_xlsx(), f"plantpulse_database_{stamp}.xlsx"
+        self.send(body, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                  headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     def do_GET(self):
         u = urlparse(self.path)
         if u.path == "/plotly.js":
             return self.send(PLOTLY_JS, "application/javascript")
+        if u.path == "/export":
+            try:
+                return self.export(parse_qs(u.query))
+            except Exception as e:
+                return self.send(f"Export failed: {e!r}".encode(), "text/plain; charset=utf-8", code=500)
         if u.path != "/":
             return self.send(b"not found", code=404)
         try:

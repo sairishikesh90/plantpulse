@@ -254,6 +254,14 @@ def preview(table, limit=50):
         return pd.read_sql(f"SELECT * FROM {table} ORDER BY rowid DESC LIMIT ?", con, params=(limit,))
 
 
+def read_table(table):
+    """Full table (used by the Excel export)."""
+    if table not in PLANT_TABLES + APP_TABLES + ["ai4i_records"]:
+        raise ValueError("unknown table")
+    with connect() as con:
+        return pd.read_sql(f"SELECT * FROM {table} ORDER BY rowid", con)
+
+
 def observations():
     with connect() as con:
         return [dict(asset=r["asset"], symptom=r["symptom"], note=r["note"] or "", by=r["reported_by"], at=r["created_at"][11:16])

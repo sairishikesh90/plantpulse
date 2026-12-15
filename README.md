@@ -19,6 +19,7 @@ Plants find out about machine breakdowns, material shortages, quality drift and 
 | 👷 | **Human in the loop**: operators report observations; 👍/👎 feedback tunes the alerts |
 | 👤 | **Role views**: Plant Manager, Maintenance Lead, Shift Supervisor, Stores |
 | 🗄 | **SQLite database**: 14 tables of plant data, the AI training data, tickets, reports, feedback and chat, all saved permanently |
+| ⬇ | **Download to Excel**: risk report, any table, or the full database as a formatted .xlsx, built live from the database |
 | ▶ | **Replay**: watch risks build up hour by hour before impact |
 
 ## Run it (2 commands)
@@ -51,6 +52,7 @@ plant-clause/
 │   ├── ml_model.py         # failure model trained on UCI AI4I 2020
 │   ├── chatbot.py          # assistant: immediate actions from live risks + history
 │   ├── db.py               # SQLite database: schema, seeding, reads & writes
+│   ├── excel_export.py     # formatted Excel downloads from the database
 │   └── generate_data.py    # synthetic 14-day plant data
 ├── data/                   # seed CSVs (+ plantpulse.db, built on first run)
 │   └── external/ai4i2020.csv   # public UCI dataset
@@ -69,4 +71,4 @@ See **[docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md)** and the database guide **[d
 - Machine failure data: S. Matzka, *AI4I 2020 Predictive Maintenance Dataset*, UCI Machine Learning Repository, CC BY 4.0.
 
 ## Tech
-Python 3 · SQLite · pandas · numpy · Plotly · optional Claude API. No web framework and no database server (SQLite is built into Python), so it runs anywhere.
+Python 3 · SQLite · openpyxl (Excel) · pandas · numpy · Plotly · optional Claude API. No web framework and no database server (SQLite is built into Python), so it runs anywhere.

@@ -95,6 +95,26 @@ WHERE machine = 'M3' ORDER BY timestamp DESC LIMIT 12;
 SELECT order_id, customer, value_inr FROM orders WHERE priority = 'VIP' AND due_in_hrs <= 24;
 ```
 
+## Download to Excel
+Every export is built **live from the database** when you click the button, so it always matches what's in `plantpulse.db`.
+
+| Button | Where | What you get |
+|---|---|---|
+| ⬇ **Download risk report (Excel)** | 🚨 Risk overview | Management report with these sheets: **Summary** (KPIs), **Risks** (ranked, severity-coloured), **Action plan** (with a "Done?" column), **Late orders**, **Tickets** |
+| ⬇ **Download full database (Excel)** | 🗄 Database | An **About** index sheet (with links) plus **one sheet per table** (14 sheets) |
+| ⬇ **Download <table> (Excel)** | 🗄 Database → click a table | That one table |
+| ⬇ **Download tickets (Excel)** | 📣 Escalations | All escalation tickets, with status colours |
+
+Formatting in every sheet:
+- title and source rows
+- navy header row that stays visible when scrolling
+- filter on every column
+- ₹ currency, % and date/time formats
+- columns sized to their content, with long text wrapped
+- severity/status colours that match the app
+
+Code: [`plantpulse/excel_export.py`](../plantpulse/excel_export.py) (uses `openpyxl`). Server route: `GET /export?kind=risks|db|table&table=<name>`.
+
 ## Code
 All database code is in [`plantpulse/db.py`](../plantpulse/db.py):
 - `SCHEMA`: table definitions

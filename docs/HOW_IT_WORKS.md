@@ -17,6 +17,7 @@ This guide explains every process that runs behind the dashboard, from data to t
 |---|---|
 | `plantpulse/generate_data.py` | Creates 14 days of hourly plant data (synthetic) |
 | `plantpulse/db.py` | SQLite database: schema, seeding, all reads & writes |
+| `plantpulse/excel_export.py` | Formatted Excel downloads built from the database |
 | `plantpulse/ml_model.py` | Trains the failure model on the public UCI AI4I 2020 dataset |
 | `plantpulse/engine.py` | The brain: detectors, impact, ranking, explanations, feedback loop |
 | `plantpulse/chatbot.py` | Assistant that answers questions with immediate actions |
@@ -135,6 +136,7 @@ This is why a likely problem on a line with a VIP order due tomorrow ranks above
 ## 5. Action layer
 
 - **Escalate:** creates a ticket for the owner (Maintenance Lead, Quality Lead, Stores or Shift Supervisor). Critical risks also go to the Plant Manager. The status moves New → Acknowledged → In progress → Resolved.
+- **Download to Excel:** the risk report, any table, or the whole database is built live from the database as a formatted .xlsx. See DATABASE.md.
 - **Role views:** each role only sees the risk types it owns.
 - **Replay:** the page reloads every 1.5 s with `t + 1 hour`, showing warnings appear hours before impact.
 
