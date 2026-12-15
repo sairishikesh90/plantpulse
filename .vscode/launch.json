@@ -10,6 +10,17 @@
       "console": "integratedTerminal"
     },
     {
+      "name": "Rebuild database",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "plantpulse.db",
+      "args": [
+        "--reset"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
       "name": "Regenerate plant data",
       "type": "debugpy",
       "request": "launch",

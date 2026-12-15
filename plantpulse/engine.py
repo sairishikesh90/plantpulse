@@ -6,12 +6,10 @@ import math
 import os
 import urllib.request
 from datetime import timedelta
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-DATA = Path(__file__).resolve().parent.parent / "data"
 VIB_LIMIT = 4.5          # mm/s, failure / trip threshold
 HORIZON = 48             # hrs: orders inside this window are "at risk"
 PLANNED_PM_HRS = 1.5     # planned stop instead of breakdown
@@ -23,12 +21,10 @@ EFFECTIVENESS = {"Machine": 0.8, "Material": 0.7, "Quality": 0.6, "Workforce": 0
 
 
 def load():
-    if not (DATA / "machine_sensors.csv").exists():
-        from . import generate_data
-        generate_data.main()
-    d = {f.stem: pd.read_csv(f) for f in DATA.glob("*.csv")}
-    for k in ("machine_sensors", "quality_inspection", "production_log"):
-        d[k]["timestamp"] = pd.to_datetime(d[k]["timestamp"])
+    """Read all plant tables from the SQLite database (built on first run)."""
+    from . import db
+    db.ensure()
+    d = db.load_plant()
     d["now"] = d["machine_sensors"]["timestamp"].max()
     return d
 

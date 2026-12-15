@@ -1,7 +1,7 @@
-"""PlantPulse web UI – zero extra installs (Python stdlib http.server + pandas + plotly).
-Run: python server.py  ->  http://localhost:8501"""
+"""PlantPulse web UI – zero extra installs (Python stdlib http.server + SQLite + pandas + plotly).
+Run: python run.py  ->  http://localhost:8501"""
 import html
-from datetime import datetime, timedelta
+from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlencode, urlparse
 
@@ -10,13 +10,19 @@ import plotly.graph_objects as go
 from plotly.offline import get_plotlyjs
 
 from . import chatbot
+from . import db
 from . import engine as E
 from .ml_model import FailureModel
 
-D = E.load()
-MODEL = FailureModel()
+D = E.load()            # plant data from the SQLite database
+MODEL = FailureModel()  # trained on the ai4i_records table
 PLOTLY_JS = get_plotlyjs().encode()
-TICKETS, OBS, FB, CHAT = [], [], {}, []
+
+
+def live_risks(t, role=None):
+    """Risks at plant time t, including user observations and feedback stored in the database."""
+    rs = E.analyse(D, t, db.observations(), db.feedback())
+    return [r for r in rs if role is None or r["type"] in ROLE_TYPES[role]]
 SYMPTOMS = ["Unusual noise / grinding", "Burning smell / overheating", "Oil or coolant leak",
             "Running slow / jerky", "Defects seen on parts", "Abnormal vibration felt"]
 SEV = {"Critical": ("#d93025", "#fce8e6", "Act now – high chance & big ₹ impact"),
@@ -206,7 +212,7 @@ def tab_overview(q, t, role, risks, active, hidden, base):
 
 def tab_chat(hidden):
     msgs = "".join(f"<div class='msg me'>{esc(m['q'])}</div><div class='msg bot'>{md(m['a'])}<div class='src'>source: {esc(m['src'])} · {m['at']}</div></div>"
-                   for m in CHAT) or "<div class='msg bot'>👋 Hi! I'm the PlantPulse assistant. Ask me what to do now, about a machine, an order, a symptom, or past failures. I answer from the live risk list and the plant's maintenance history.</div>"
+                   for m in db.chat()) or "<div class='msg bot'>👋 Hi! I'm the PlantPulse assistant. Ask me what to do now, about a machine, an order, a symptom, or past failures. I answer from the live risk list and the plant's maintenance history.</div>"
     sugg = "".join(f"<button name='q' value='{esc(s)}'>{esc(s)}</button>" for s in chatbot.SUGGESTIONS)
     return (f"<div class='box'><div class='ttl'>💬 PlantPulse Assistant – immediate actions from live data + past history</div>"
             f"<div class='chat' id='chat'>{msgs}</div>"
@@ -247,27 +253,45 @@ def tab_check(q, role):
 
 
 def tab_esc(hidden):
-    if not TICKETS:
-        return "<div class='box'><p class='note'>No escalations yet. Use <b>📣 Escalate</b> on a risk card.</p></div>"
+    tks = db.tickets()
+    if not tks:
+        return "<div class='box'><p class='note'>No escalations yet. Use <b>📣 Escalate</b> on a risk card. Tickets are saved in the database.</p></div>"
     colors = {"New": "#d93025", "Acknowledged": "#e8710a", "In progress": "#0b57d0", "Resolved": "#1e8e3e"}
     rows = ""
-    for i, tk in enumerate(TICKETS):
+    for tk in tks:
         opts = "".join(f"<option {'selected' if s == tk['status'] else ''}>{s}</option>" for s in colors)
-        rows += (f"<tr><td>{tk['created']}</td><td>{chip(tk['severity'], '#fff', SEV[tk['severity']][0])}</td><td>{esc(tk['risk'])}</td>"
+        rows += (f"<tr><td>#{tk['id']}</td><td>{tk['created_at'][5:16]}</td><td>{chip(tk['severity'], '#fff', SEV[tk['severity']][0])}</td><td>{esc(tk['risk'])}</td>"
                  f"<td>{esc(tk['owner'])}</td><td>{esc(tk['action'])}</td><td>{tk['impact']}</td><td><form method='post' action='/status'>{hidden}"
-                 f"<input type='hidden' name='i' value='{i}'><select name='status' style='color:{colors[tk['status']]};font-weight:700' onchange='this.form.submit()'>{opts}</select></form></td></tr>")
-    done = sum(tk["status"] == "Resolved" for tk in TICKETS)
-    return (f"<div class='box'><div class='ttl'>📣 Escalations – {done}/{len(TICKETS)} resolved</div><div class='bar' style='margin:8px 0 12px'>"
-            f"<div style='width:{done / len(TICKETS) * 100:.0f}%;background:#1e8e3e'></div></div>"
-            f"<table><tr><th>Created</th><th>Severity</th><th>Risk</th><th>Owner</th><th>First action</th><th>Impact</th><th>Status</th></tr>{rows}</table></div>")
+                 f"<input type='hidden' name='id' value='{tk['id']}'><select name='status' style='color:{colors[tk['status']]};font-weight:700' onchange='this.form.submit()'>{opts}</select></form>"
+                 f"<span class='note'>updated {tk['updated_at'][11:16]}</span></td></tr>")
+    done = sum(tk["status"] == "Resolved" for tk in tks)
+    return (f"<div class='box'><div class='ttl'>📣 Escalations – {done}/{len(tks)} resolved</div><div class='bar' style='margin:8px 0 12px'>"
+            f"<div style='width:{done / len(tks) * 100:.0f}%;background:#1e8e3e'></div></div>"
+            f"<table><tr><th>ID</th><th>Created</th><th>Severity</th><th>Risk</th><th>Owner</th><th>First action</th><th>Impact</th><th>Status</th></tr>{rows}</table></div>")
 
 
-def tab_data(t):
-    out = "<div class='box'><p class='note'>Plant data (14 days, hourly, synthetic) + public UCI AI4I 2020 dataset for the failure model. Regenerate plant data with <code>python -m plantpulse.generate_data</code>.</p></div>"
-    for name in ["orders", "materials", "shift_schedule", "maintenance_log", "machines", "lines", "machine_sensors", "quality_inspection", "production_log"]:
-        df = D[name]
-        df = df[df.timestamp <= t].tail(40) if "timestamp" in df else df
-        out += f"<details class='card' style='border-color:#0b3d5c'><summary class='ttl'>{name.replace('_', ' ').title()} ({len(D[name]):,} rows)</summary><div style='padding:0 18px 16px;overflow:auto'>{table(df)}</div></details>"
+def tab_data(q, role):
+    tabs = db.info()
+    size = db.DB_PATH.stat().st_size / 1e6
+    out = (f"<div class='box'><div class='ttl'>🗄 Database – SQLite</div>"
+           f"<p class='note'>File: <code>data/plantpulse.db</code> · {size:.1f} MB · {len(tabs)} tables · "
+           f"{sum(t['rows'] for t in tabs):,} rows. The app reads plant data and the AI training data from here, and saves "
+           f"tickets, floor reports, alert feedback and chat here, so nothing is lost on restart. Rebuild: <code>python -m plantpulse.db --reset</code></p>")
+    for group in ("Plant data", "ML training (UCI AI4I)", "App data (users)"):
+        out += f"<div class='sec'>{group}</div><div class='grid g4'>"
+        for t in (x for x in tabs if x["group"] == group):
+            out += (f"<a style='text-decoration:none;color:inherit' href='/?{urlencode({'tab': 'data', 'role': role, 'table': t['name']})}'>"
+                    f"<div class='box' style='border-left:5px solid #0b3d5c'><b>{t['name']}</b><div class='note'>{t['rows']:,} rows · {len(t['cols'])} columns</div></div></a>")
+        out += "</div>"
+    out += "</div>"
+    sel = q.get("table", [None])[0]
+    if sel:
+        t = next((x for x in tabs if x["name"] == sel), None)
+        if t:
+            cols = "".join(f"<tr><td>{esc(c)}</td><td>{esc(ty)}</td><td>{'🔑' if pk else ''}</td></tr>" for c, ty, pk in t["cols"])
+            out += (f"<div class='box' style='margin-top:14px'><div class='ttl'>📄 {esc(sel)} – {t['rows']:,} rows (latest 50 shown)</div>"
+                    f"<div class='grid g2'><div><div class='sec'>Columns</div><table><tr><th>Column</th><th>Type</th><th>Key</th></tr>{cols}</table></div>"
+                    f"<div style='overflow:auto'><div class='sec'>Data</div>{table(db.preview(sel))}</div></div></div>")
     return out
 
 
@@ -276,7 +300,7 @@ def page(q):
     t = pd.Timestamp(q.get("t", [str(D["now"])])[0])
     play = q.get("play", ["0"])[0] == "1"
     tab = q.get("tab", ["risks"])[0]
-    risks = [r for r in E.analyse(D, t, OBS, FB) if r["type"] in ROLE_TYPES[role]]
+    risks = live_risks(t, role)
     active = [r for r in risks if r["prob"] >= 0.25]
     base = {"role": role, "t": str(t)}
     hidden = f"<input type='hidden' name='role' value='{esc(role)}'><input type='hidden' name='t' value='{t}'>"
@@ -286,9 +310,9 @@ def page(q):
         refresh = f'<meta http-equiv="refresh" content="1.5;url=/?{urlencode({**base, "t": str(t + timedelta(hours=1)), "play": 1})}">'
 
     body = {"chat": lambda: tab_chat(hidden), "check": lambda: tab_check(q, role), "esc": lambda: tab_esc(hidden),
-            "data": lambda: tab_data(t)}.get(tab, lambda: tab_overview(q, t, role, risks, active, hidden, base))()
+            "data": lambda: tab_data(q, role)}.get(tab, lambda: tab_overview(q, t, role, risks, active, hidden, base))()
     navs = [("risks", "🚨 Risk overview"), ("chat", "💬 Ask assistant"), ("check", "🔧 Machine check (AI)"),
-            ("esc", f"📣 Escalations ({len(TICKETS)})"), ("data", "🗂 Plant data")]
+            ("esc", f"📣 Escalations ({len(db.tickets())})"), ("data", "🗄 Database")]
     nav = "<nav>" + "".join(f"<a class='{'on' if k == tab else ''}' href='/?{urlencode({**base, 'tab': k})}'>{v}</a>" for k, v in navs) + "</nav>"
     role_opts = "".join(f"<option {'selected' if r == role else ''}>{esc(r)}</option>" for r in ROLE_TYPES)
     time_opts = "".join(f"<option value='{x}' {'selected' if x == t else ''}>{x:%d %b %H:%M}</option>" for x in TIMES)
@@ -330,25 +354,23 @@ class H(BaseHTTPRequestHandler):
         t = pd.Timestamp(f["t"])
         back = {"role": f["role"], "t": f["t"]}
         if self.path == "/observe":
-            OBS.append(dict(asset=f["asset"], symptom=f["symptom"], note=f.get("note", ""), by=f["role"], at=datetime.now().strftime("%H:%M")))
+            db.add_observation(f["asset"], f["symptom"], f.get("note", ""), f["role"])
         elif self.path == "/feedback":
-            FB[f["key"]] = FB.get(f["key"], 0) + int(f["v"])
+            db.add_feedback(f["key"], int(f["v"]), f["role"])
         elif self.path in ("/chat", "/chat_clear"):
             if self.path == "/chat_clear":
-                CHAT.clear()
+                db.clear_chat()
             elif f.get("q", "").strip():
-                risks = [r for r in E.analyse(D, t, OBS, FB) if r["type"] in ROLE_TYPES[f["role"]]]
-                a, src = chatbot.answer(f["q"], risks, D)
-                CHAT.append(dict(q=f["q"], a=a, src=src, at=datetime.now().strftime("%H:%M")))
+                a, src = chatbot.answer(f["q"], live_risks(t, f["role"]), D)
+                db.add_chat(f["role"], f["q"], a, src)
             back["tab"] = "chat"
         elif self.path == "/escalate":
-            r = next(r for r in E.analyse(D, t, OBS, FB) if r["key"] == f["key"])
-            TICKETS.append(dict(created=datetime.now().strftime("%H:%M:%S"), severity=r["severity"], risk=r["title"], line=r["line"],
-                                owner=r["owner"] + (" + Plant Manager" if r["severity"] == "Critical" else ""),
-                                action=r["actions"][0], impact=E.inr(r["impact"]), status="New"))
+            r = next(r for r in live_risks(t) if r["key"] == f["key"])
+            db.add_ticket(r["severity"], r["title"], r["key"], r["line"],
+                          r["owner"] + (" + Plant Manager" if r["severity"] == "Critical" else ""), r["actions"][0], E.inr(r["impact"]))
             back["tab"] = "esc"
         elif self.path == "/status":
-            TICKETS[int(f["i"])]["status"] = f["status"]
+            db.update_ticket(f["id"], f["status"])
             back["tab"] = "esc"
         self.send(b"", code=303, loc="/?" + urlencode(back))
 

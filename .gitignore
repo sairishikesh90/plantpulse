@@ -4,4 +4,6 @@ __pycache__/
 venv/
 .env
 .claude/
+data/plantpulse.db
+data/plantpulse.db-journal
 .idea/

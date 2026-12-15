@@ -1,12 +1,7 @@
 """Machine failure model trained on the public UCI 'AI4I 2020 Predictive Maintenance' dataset
 (10,000 records, ~3.4% failures). Logistic regression in pure numpy with domain features."""
-from pathlib import Path
-
 import numpy as np
-import pandas as pd
 
-CSV = Path(__file__).resolve().parent.parent / "data" / "external" / "ai4i2020.csv"
-URL = "https://archive.ics.uci.edu/ml/machine-learning-databases/00601/ai4i2020.csv"
 OSF_LIMIT = {"L": 11000, "M": 12000, "H": 13000}
 NAMES = ["Type L", "Type M", "Air temp", "Process temp", "Temp gap", "Speed", "Torque", "Tool wear",
          "Power", "Low power", "High power", "Low cooling gap", "Overstrain", "Tool worn out"]
@@ -25,19 +20,17 @@ def features(typ, air, proc, rpm, torque, wear):
 
 
 def _load():
-    if not CSV.exists():
-        import urllib.request
-        CSV.parent.mkdir(parents=True, exist_ok=True)
-        urllib.request.urlretrieve(URL, CSV)
-    return pd.read_csv(CSV)
+    """Training records come from the ai4i_records table in the SQLite database."""
+    from . import db
+    db.ensure()
+    return db.load_ai4i()
 
 
 class FailureModel:
     def __init__(self):
         df = _load()
-        X = features(df["Type"], df["Air temperature [K]"], df["Process temperature [K]"],
-                     df["Rotational speed [rpm]"], df["Torque [Nm]"], df["Tool wear [min]"])
-        y = df["Machine failure"].values.astype(float)
+        X = features(df["type"], df["air_temp_k"], df["process_temp_k"], df["rpm"], df["torque_nm"], df["tool_wear_min"])
+        y = df["machine_failure"].values.astype(float)
         rng = np.random.default_rng(0)
         idx = rng.permutation(len(y))
         tr, te = idx[:8000], idx[8000:]

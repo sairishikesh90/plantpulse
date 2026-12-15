@@ -16,6 +16,7 @@ This guide explains every process that runs behind the dashboard, from data to t
 | File | Role |
 |---|---|
 | `plantpulse/generate_data.py` | Creates 14 days of hourly plant data (synthetic) |
+| `plantpulse/db.py` | SQLite database: schema, seeding, all reads & writes |
 | `plantpulse/ml_model.py` | Trains the failure model on the public UCI AI4I 2020 dataset |
 | `plantpulse/engine.py` | The brain: detectors, impact, ranking, explanations, feedback loop |
 | `plantpulse/chatbot.py` | Assistant that answers questions with immediate actions |
@@ -49,6 +50,14 @@ The generator uses a fixed random seed (42), so every run produces identical dat
 
 ### b) Public dataset – `data/external/ai4i2020.csv`
 **UCI AI4I 2020 Predictive Maintenance Dataset**: 10,000 machine records with air temperature, process temperature, speed, torque, tool wear and a real **machine failure** label (339 failures). Source: UCI Machine Learning Repository, CC BY 4.0. It is used to train the machine-check model (section 7).
+
+### c) SQLite database – `data/plantpulse.db`
+The CSV files are only **seed files**. On first start, `db.py` creates a SQLite database with 14 tables and loads them in:
+- 9 plant tables
+- `ai4i_records` (the model's training data)
+- 4 app tables that users write to: `tickets`, `observations`, `alert_feedback`, `chat_messages`
+
+The engine and the model **read** from the database, and the web app **writes** user actions to it, so nothing is lost on restart. See **[DATABASE.md](DATABASE.md)** for every table, the relationships and example SQL.
 
 ---
 
@@ -145,7 +154,7 @@ new logit = old logit + 1.5 × (operator observations on this asset, max 2)
 
 ## 7. Machine-check model (`ml_model.py`)
 
-1. **Load** the 10,000 AI4I records (downloaded automatically if missing).
+1. **Load** the 10,000 AI4I records from the `ai4i_records` table in the database.
 2. **Feature engineering**, turning domain knowledge into inputs:
    - temperature gap
    - power = torque × speed
@@ -184,7 +193,7 @@ If `ANTHROPIC_API_KEY` is set, Claude rewrites the answer using the same facts. 
 - Python's built-in `http.server` (no Flask or Streamlit), so it runs anywhere pandas and plotly are installed.
 - `GET /` renders the page for the given `role`, `t` and `tab`. Charts are Plotly, with the JS served locally from `/plotly.js` so it works offline.
 - `POST` routes: `/observe`, `/feedback`, `/chat`, `/escalate` and `/status`. Each changes in-memory state, then redirects back.
-- State (tickets, chat, observations, feedback) lives in memory and resets on restart. In production this would go to a database.
+- Every user action (tickets, chat, observations, feedback) is saved in the SQLite database through `db.py`, so it survives restarts. The **🗄 Database** tab shows all tables, their columns and the latest rows.
 
 ---
 
@@ -194,5 +203,5 @@ If `ANTHROPIC_API_KEY` is set, Claude rewrites the answer using the same facts. 
 |---|---|
 | Synthetic plant data | Live MES / SCADA / ERP connectors |
 | Transparent scoring rules for plant risks | ML model trained on the plant's own failure history; the feedback labels become training data |
-| In-memory tickets | Database + WhatsApp / SMS / email alerts |
+| SQLite file database | PostgreSQL / cloud database for many users + WhatsApp / SMS / email alerts |
 | Single plant | Multi-plant, with role logins |

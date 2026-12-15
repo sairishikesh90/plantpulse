@@ -1,3 +1,8 @@
 {
-  "recommendations": ["ms-python.python", "ms-python.debugpy", "mechatronicore.vscode-rainbow-csv"]
+  "recommendations": [
+    "ms-python.python",
+    "ms-python.debugpy",
+    "mechatronicore.vscode-rainbow-csv",
+    "qwtel.sqlite-viewer"
+  ]
 }
